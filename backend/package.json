@@ -1,0 +1,34 @@
+{
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "cors": "2.8.6",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.4",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
+    "multer": "2.5.0",
+    "nodemailer": "10.6.0",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "description": "SariStone API (Node.js + Express + PostgreSQL)",
+  "devDependencies": {
+    "supertest": "7.3.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "src/server.js",
+  "name": "sarisari-backend",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "seed:reset": "node scripts/seed.js --reset-passwords",
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 tests/api.test.js tests/billing.test.js tests/sales.test.js tests/credit.test.js tests/reports.test.js tests/team.test.js"
+  },
+  "version": "0.1.0"
+}
