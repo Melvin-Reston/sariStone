@@ -138,6 +138,10 @@ import { StoreApiService } from '../../../core/store-api.service';
           <button class="btn" type="button" (click)="download('sales')" [disabled]="downloading()">Sales</button>
           <button class="btn" type="button" (click)="download('utang')" [disabled]="downloading()">Utang</button>
           <button class="btn" type="button" (click)="download('stock')" [disabled]="downloading()">Stock</button>
+          <button class="btn" type="button" (click)="exportToday()" [disabled]="downloading()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export today
+          </button>
         </div>
       </section>
     </div>
@@ -205,6 +209,23 @@ export class StoreReportsComponent {
       next: (blob) => {
         this.downloading.set(false);
         downloadBlob(blob, `${kind}_${this.from}_to_${this.to}.csv`);
+      },
+      error: (error) => {
+        this.downloading.set(false);
+        this.error.set(errorMessage(error));
+      },
+    });
+  }
+
+  // Moved here from the Dashboard page head: today's sales CSV, with the
+  // same endpoint, parameters, and filename the Dashboard button used.
+  protected exportToday(): void {
+    const today = todayIso();
+    this.downloading.set(true);
+    this.api.downloadReportCsv('sales', { from: today, to: today }).subscribe({
+      next: (blob) => {
+        this.downloading.set(false);
+        downloadBlob(blob, `sales_${today}.csv`);
       },
       error: (error) => {
         this.downloading.set(false);

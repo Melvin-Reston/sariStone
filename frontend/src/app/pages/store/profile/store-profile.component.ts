@@ -1,18 +1,18 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { errorMessage, fieldErrors, subscriptionStatusLabel, subscriptionStatusTone } from '../../../core/helpers';
-import { FieldErrors, GroupStore, Helper } from '../../../core/models';
+import { Router, RouterLink } from '@angular/router';
+import { errorMessage, fieldErrors, formatDate, peso, subscriptionStatusLabel, subscriptionStatusTone } from '../../../core/helpers';
+import { FieldErrors, GroupStore, Helper, Invoice, Subscription } from '../../../core/models';
 import { StoreApiService } from '../../../core/store-api.service';
 import { StoreAuthService } from '../../../core/store-auth.service';
 import { DropdownComponent, DropdownOption } from '../../../shared/dropdown.component';
 import { RowMenuComponent, RowMenuItem } from '../../../shared/row-menu.component';
 
-type ProfileTab = 'details' | 'settings' | 'stores' | 'helpers' | 'password';
+type ProfileTab = 'details' | 'settings' | 'stores' | 'plan' | 'helpers' | 'password';
 
 @Component({
   selector: 'app-store-profile',
-  imports: [FormsModule, DropdownComponent, RowMenuComponent],
+  imports: [FormsModule, DropdownComponent, RowMenuComponent, RouterLink],
   template: `
     <div class="page-head">
       <h1>My store</h1>
@@ -30,13 +30,52 @@ type ProfileTab = 'details' | 'settings' | 'stores' | 'helpers' | 'password';
       <p>Loading…</p>
     } @else {
       <div class="stack">
-        <div class="profile-tabs" role="tablist" aria-label="Store settings sections">
-          <button class="profile-tab {{ tab === 'details' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'details'" (click)="setTab('details')">Store details</button>
-          <button class="profile-tab {{ tab === 'settings' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'settings'" (click)="setTab('settings')">Settings</button>
-          <button class="profile-tab {{ tab === 'stores' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'stores'" (click)="setTab('stores')">My stores</button>
-          <button class="profile-tab {{ tab === 'helpers' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'helpers'" (click)="setTab('helpers')">Helpers</button>
-          <button class="profile-tab {{ tab === 'password' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'password'" (click)="setTab('password')">Password</button>
-        </div>
+        <nav class="profile-crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li>
+              @if (tab === 'details') {
+                <span aria-current="page">Store details</span>
+              } @else {
+                <button type="button" (click)="setTab('details')">Store details</button>
+              }
+            </li>
+            <li>
+              @if (tab === 'settings') {
+                <span aria-current="page">Settings</span>
+              } @else {
+                <button type="button" (click)="setTab('settings')">Settings</button>
+              }
+            </li>
+            <li>
+              @if (tab === 'stores') {
+                <span aria-current="page">My stores</span>
+              } @else {
+                <button type="button" (click)="setTab('stores')">My stores</button>
+              }
+            </li>
+            <li>
+              @if (tab === 'plan') {
+                <span aria-current="page">Plan</span>
+              } @else {
+                <button type="button" (click)="setTab('plan')">Plan</button>
+              }
+            </li>
+            <li>
+              @if (tab === 'helpers') {
+                <span aria-current="page">Helpers</span>
+              } @else {
+                <button type="button" (click)="setTab('helpers')">Helpers</button>
+              }
+            </li>
+            <li>
+              @if (tab === 'password') {
+                <span aria-current="page">Password</span>
+              } @else {
+                <button type="button" (click)="setTab('password')">Password</button>
+              }
+            </li>
+          </ol>
+        </nav>
 
         @if (tab === 'details') {
         <section class="card">
@@ -173,6 +212,57 @@ type ProfileTab = 'details' | 'settings' | 'stores' | 'helpers' | 'password';
             </form>
           }
         </section>
+        }
+
+        @if (tab === 'plan') {
+        @if (!planFailed()) {
+        <section class="card" aria-label="My plan">
+          @if (plan(); as sub) {
+            <div class="row-between">
+              <h2>{{ sub.plan_name }}</h2>
+              <span class="pill {{ subscriptionStatusToneFn(sub.status) }}">{{ subscriptionStatusLabelFn(sub.status) }}</span>
+            </div>
+            <p class="amount">{{ pesoFn(sub.price) }} · {{ sub.billing_cycle === 'monthly' ? 'per month' : sub.billing_cycle === 'yearly' ? 'per year' : 'one time' }}</p>
+            @if (sub.status === 'trial' && sub.trial_ends_at) {
+              <p>Free period ends {{ formatDateFn(sub.trial_ends_at) }}.</p>
+            } @else if (isFreePlan(sub) && sub.window_ends_at) {
+              <p>Free period ends {{ formatDateFn(sub.window_ends_at) }}.</p>
+            } @else if (sub.status === 'trial') {
+              <p>Trial plan.</p>
+            }
+            @if (sub.status === 'past_due') {
+              <div class="banner amber">
+                <p><strong>Payment is past due.</strong> Pay the invoice below to keep your plan.</p>
+              </div>
+            }
+            @if (sub.status === 'expired') {
+              <div class="banner red">
+                <p><strong>Your plan has expired.</strong> Choose a plan to continue.</p>
+              </div>
+            }
+            <p class="muted">Current period ends {{ formatDateFn(sub.current_period_end) }}.</p>
+            <a class="btn btn-block" routerLink="/store/plans">View my plan</a>
+          } @else {
+            <h2>No plan yet</h2>
+            <p>Choose a plan to start using the app.</p>
+            <a class="btn btn-primary btn-block" routerLink="/store/plans">Choose a plan</a>
+          }
+        </section>
+        @if (nextInvoice(); as invoice) {
+          <section class="card" aria-label="Payment needed">
+            <div class="row-between">
+              <h2>Payment needed</h2>
+              <span class="pill {{ invoice.is_overdue ? 'red' : 'amber' }}">{{ invoice.is_overdue ? 'Overdue' : 'Unpaid' }}</span>
+            </div>
+            <p>{{ invoice.invoice_number }} · {{ invoice.plan_name }} · <span class="amount">{{ pesoFn(invoice.amount) }}</span></p>
+            <p class="muted">Due {{ formatDateFn(invoice.due_date) }}</p>
+            @if (invoice.latest_payment_status === 'pending') {
+              <div class="banner amber"><p><strong>Waiting for confirmation.</strong> Your payment was sent and is being checked.</p></div>
+            }
+            <a class="btn btn-primary btn-block" routerLink="/store/payments">Pay now</a>
+          </section>
+        }
+        }
         }
 
         @if (tab === 'helpers') {
@@ -324,6 +414,7 @@ export class StoreProfileComponent {
     this.loadProfile();
     this.loadHelpers();
     this.loadMyStores();
+    this.loadPlan();
   }
 
   private loadProfile(): void {
@@ -353,6 +444,34 @@ export class StoreProfileComponent {
       next: (response) => this.helpers.set(response.items),
       error: () => undefined,
     });
+  }
+
+  protected readonly plan = signal<Subscription | null>(null);
+  protected readonly nextInvoice = signal<Invoice | null>(null);
+  protected readonly planFailed = signal(false);
+
+  private loadPlan(): void {
+    // The same calls the Dashboard plan section and the sidebar plan
+    // card use. A failed load hides the Plan tab content, exactly as
+    // the sidebar card fails silently. The next invoice follows the
+    // Dashboard's rule: the earliest invoice still unpaid, by due date.
+    this.api.getSubscription().subscribe({
+      next: (response) => this.plan.set(response.subscription),
+      error: () => this.planFailed.set(true),
+    });
+    this.api.listInvoices().subscribe({
+      next: (response) => {
+        const unpaid = response.items
+          .filter((item) => item.status === 'unpaid')
+          .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.id - b.id);
+        this.nextInvoice.set(unpaid[0] ?? null);
+      },
+      error: () => undefined,
+    });
+  }
+
+  protected isFreePlan(sub: { price: string | number }): boolean {
+    return Number(sub.price) === 0;
   }
 
   protected loadMyStores(): void {
@@ -541,5 +660,7 @@ export class StoreProfileComponent {
   }
 
   protected readonly subscriptionStatusLabelFn = subscriptionStatusLabel;
+  protected readonly pesoFn = peso;
+  protected readonly formatDateFn = formatDate;
   protected readonly subscriptionStatusToneFn = subscriptionStatusTone;
 }

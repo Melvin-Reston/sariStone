@@ -5,8 +5,6 @@ import { errorMessage, fieldErrors, formatDate, formatDateTime, movementReasonLa
 import { FieldErrors, Product, StockMovement } from '../../../core/models';
 import { StoreApiService } from '../../../core/store-api.service';
 import { HelperApiService } from '../../../core/helper-api.service';
-import { StoreAuthService } from '../../../core/store-auth.service';
-import { HelperAuthService } from '../../../core/helper-auth.service';
 import JsBarcode from 'jsbarcode';
 import { BarcodeScanComponent } from '../../../shared/barcode-scan.component';
 import { BarcodeComponent, barcodeFormatFor } from '../../../shared/barcode.component';
@@ -32,12 +30,6 @@ type ProductsTab = 'list' | 'adjust' | 'movements';
             <label class="sr-only" for="top-search">Search products</label>
             <input id="top-search" type="search" name="top-search" [(ngModel)]="search" (ngModelChange)="onFilter()" placeholder="Search products, suki, sales…" />
           </div>
-          <button class="dash-bell" type="button" (click)="goToAnnouncements()" aria-label="Go to dashboard">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-          </button>
-          <button class="dash-bell" type="button" (click)="signOut()" aria-label="Sign out" title="Sign out">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-          </button>
         </div>
       </div>
 
@@ -140,6 +132,9 @@ type ProductsTab = 'list' | 'adjust' | 'movements';
           <button class="prod-tab {{ tab === 'adjust' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'adjust'" (click)="setTab('adjust')">Adjust stock</button>
           <button class="prod-tab {{ tab === 'movements' ? 'active' : '' }}" type="button" role="tab" [attr.aria-selected]="tab === 'movements'" (click)="setTab('movements')">Stock movements</button>
         </div>
+        <div class="prod-section-select">
+          <app-dropdown name="section" inputId="section" variant="pill" ariaLabel="Section" [options]="sectionOptions" [(ngModel)]="tab" (ngModelChange)="selectSection($event)"></app-dropdown>
+        </div>
       }
 
       @if (tab === 'list') {
@@ -150,11 +145,7 @@ type ProductsTab = 'list' | 'adjust' | 'movements';
             <input id="search" type="search" name="search" [(ngModel)]="search" (ngModelChange)="onFilter()" placeholder="Search products or barcode…" />
           </div>
           <app-dropdown name="category" inputId="category" variant="pill" ariaLabel="Category" [options]="categoryOptions()" [(ngModel)]="category" (ngModelChange)="onFilter()"></app-dropdown>
-          @if (!isHelper()) {
-            <button class="prod-pill-btn" type="button" (click)="setTab('adjust')">Restock</button>
-          }
-          <button class="prod-pill-btn {{ lowStockOnly ? 'active' : '' }}" type="button" [attr.aria-pressed]="lowStockOnly" (click)="toggleLowStock()">Low stock</button>
-          <button class="prod-pill-btn" type="button" (click)="openLookupScanner()">Scan barcode</button>
+          <app-dropdown name="actions" inputId="actions" variant="pill" ariaLabel="Actions" placeholder="Actions" [options]="actionOptions()" [(ngModel)]="actionChoice" (ngModelChange)="runAction($event)"></app-dropdown>
           <span class="prod-showing">Showing {{ products().length }} of {{ total() }}</span>
         </div>
 
@@ -303,8 +294,6 @@ type ProductsTab = 'list' | 'adjust' | 'movements';
 export class ProductsComponent {
   private readonly api = inject(StoreApiService);
   private readonly helperApi = inject(HelperApiService);
-  private readonly storeAuth = inject(StoreAuthService);
-  private readonly helperAuth = inject(HelperAuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -377,17 +366,35 @@ export class ProductsComponent {
     return this.router.url.startsWith('/helper');
   }
 
-  protected signOut(): void {
-    if (this.isHelper()) this.helperAuth.signOut();
-    else this.storeAuth.signOut();
-  }
-
-  protected goToAnnouncements(): void {
-    void this.router.navigate([this.isHelper() ? '/helper/dashboard' : '/store/dashboard']);
-  }
-
   protected setTab(tab: ProductsTab): void {
     this.tab = tab;
+  }
+
+  protected readonly sectionOptions: DropdownOption[] = [
+    { value: 'list', label: 'Products' },
+    { value: 'adjust', label: 'Adjust stock' },
+    { value: 'movements', label: 'Stock movements' },
+  ];
+
+  protected selectSection(value: ProductsTab): void {
+    this.setTab(value);
+  }
+
+  protected actionChoice: string | null = null;
+
+  protected actionOptions(): DropdownOption[] {
+    const options: DropdownOption[] = [];
+    if (!this.isHelper()) options.push({ value: 'restock', label: 'Restock' });
+    options.push({ value: 'lowstock', label: this.lowStockOnly ? 'Low stock only ✓' : 'Low stock only' });
+    options.push({ value: 'scan', label: 'Scan barcode' });
+    return options;
+  }
+
+  protected runAction(value: string | null): void {
+    this.actionChoice = null;
+    if (value === 'restock') this.setTab('adjust');
+    else if (value === 'lowstock') this.toggleLowStock();
+    else if (value === 'scan') this.openLookupScanner();
   }
 
   protected toggleLowStock(): void {

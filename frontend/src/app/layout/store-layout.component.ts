@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { StoreApiService } from '../core/store-api.service';
+import { StoreAuthService } from '../core/store-auth.service';
 
 @Component({
   selector: 'app-store-layout',
@@ -11,13 +12,24 @@ import { StoreApiService } from '../core/store-api.service';
     <div class="store-shell owner-shell">
       <header class="topbar">
         <div class="topbar-inner">
-          <a class="brand" routerLink="/store/dashboard">
-            <span class="brand-mark-box"><img class="brand-mark-img" src="stone-mark.png" alt="" aria-hidden="true"></span>
-            <span class="brand-text">
-              <span class="brand-name">SariStone</span>
-              <span class="brand-sub">Store Manager</span>
-            </span>
-          </a>
+          <div class="brand-row">
+            <a class="brand" routerLink="/store/dashboard">
+              <span class="brand-mark-box"><img class="brand-mark-img" src="stone-mark.png" alt="" aria-hidden="true"></span>
+              <span class="brand-text">
+                <span class="brand-name">SariStone</span>
+                <span class="brand-sub">Store Manager</span>
+              </span>
+            </a>
+            <button class="dash-bell topbar-bell" type="button" (click)="goToAnnouncements()" aria-label="View announcements" title="Announcements">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+              @if (announcementCount() > 0) {
+                <span class="dash-bell-dot" aria-hidden="true"></span>
+              }
+            </button>
+            <button class="dash-bell topbar-signout" type="button" (click)="signOut()" aria-label="Sign out" title="Sign out">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            </button>
+          </div>
           <nav class="topnav" aria-label="Store">
             <p class="nav-label" aria-hidden="true">Tindahan</p>
             <a routerLink="/store/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
@@ -72,12 +84,44 @@ import { StoreApiService } from '../core/store-api.service';
 })
 export class StoreLayoutComponent {
   private readonly api = inject(StoreApiService);
+  private readonly auth = inject(StoreAuthService);
   private readonly router = inject(Router);
 
   // Sidebar badges from the real dashboard numbers. A failed load
   // simply means no badge, and the store app works exactly as before.
   protected readonly productCount = signal<number | null>(null);
   protected readonly customersOwing = signal<number | null>(null);
+  protected readonly announcementCount = signal(0);
+
+  protected signOut(): void {
+    this.auth.signOut();
+  }
+
+  protected goToAnnouncements(): void {
+    // The announcements section renders only after the Dashboard loads
+    // its data, so after navigating, poll briefly until the element
+    // exists instead of scrolling before it is in the page.
+    const scrollToAnnouncements = (): void => {
+      let attempts = 0;
+      const tryScroll = (): void => {
+        const target = document.getElementById('announcements');
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        attempts += 1;
+        if (attempts < 30) {
+          setTimeout(tryScroll, 100);
+        }
+      };
+      tryScroll();
+    };
+    if (this.router.url === '/store/dashboard') {
+      scrollToAnnouncements();
+      return;
+    }
+    void this.router.navigate(['/store/dashboard']).then(() => scrollToAnnouncements());
+  }
 
   constructor() {
     const load = (): void => {
@@ -85,6 +129,7 @@ export class StoreLayoutComponent {
         next: (data) => {
           this.productCount.set(data.product_count);
           this.customersOwing.set(data.customers_owing);
+          this.announcementCount.set(data.announcements.length);
         },
         error: () => undefined,
       });

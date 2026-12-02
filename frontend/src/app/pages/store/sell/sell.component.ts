@@ -47,12 +47,6 @@ interface CartLine {
               <input id="sell-search" type="search" name="sell-search" [(ngModel)]="search" (ngModelChange)="loadProducts()" placeholder="Search products…" />
             </div>
           }
-          <button class="dash-bell" type="button" (click)="goToAnnouncements()" aria-label="Go to dashboard">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-          </button>
-          <button class="dash-bell" type="button" (click)="signOut()" aria-label="Sign out" title="Sign out">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-          </button>
         </div>
       </div>
 
@@ -222,11 +216,9 @@ interface CartLine {
                 <app-barcode-scan (scanned)="onScanned($event)" (closed)="showScanner.set(false)"></app-barcode-scan>
               }
 
-              <div class="sell-cats" role="group" aria-label="Filter by category">
-                <button class="sell-cat {{ selectedCategory === 'All' ? 'active' : '' }}" type="button" (click)="setCategory('All')">All</button>
-                @for (category of categories(); track category) {
-                  <button class="sell-cat {{ selectedCategory === category ? 'active' : '' }}" type="button" (click)="setCategory(category)">{{ category }}</button>
-                }
+              <div class="field sell-category">
+                <label for="sell-category">Category</label>
+                <app-dropdown name="sell-category" inputId="sell-category" ariaLabel="Category" [options]="categoryOptions()" [(ngModel)]="selectedCategory"></app-dropdown>
               </div>
 
               @if (filteredProducts().length === 0) {
@@ -291,14 +283,8 @@ interface CartLine {
               </div>
 
               <div class="field sell-method">
-                <label>Payment method</label>
-                <div class="row">
-                  @for (method of methods; track method) {
-                    <button class="btn btn-small {{ paymentMethod === method ? 'btn-primary' : '' }}" type="button" (click)="selectMethod(method)">
-                      {{ paymentMethodLabelFn(method) }}
-                    </button>
-                  }
-                </div>
+                <label for="sell-method">Payment method</label>
+                <app-dropdown name="sell-method" inputId="sell-method" ariaLabel="Payment method" [options]="methodOptions()" [(ngModel)]="paymentMethod" (ngModelChange)="onPaymentMethodChange($event)"></app-dropdown>
               </div>
 
               @if (paymentMethod === 'utang') {
@@ -414,15 +400,6 @@ export class SellComponent implements OnDestroy {
     window.print();
   }
 
-  protected goToAnnouncements(): void {
-    void this.router.navigate([this.isHelper() ? '/helper/dashboard' : '/store/dashboard']);
-  }
-
-  protected signOut(): void {
-    if (this.isHelper()) this.helperAuth.signOut();
-    else this.auth.signOut();
-  }
-
   protected clearSale(): void {
     this.cart.set([]);
     this.tendered = null;
@@ -432,7 +409,7 @@ export class SellComponent implements OnDestroy {
   }
 
   // Categories from the products actually loaded (up to 100), so the
-  // filter pills never offer a category with nothing behind them.
+  // category dropdown never offers a category with nothing behind it.
   protected categories(): string[] {
     const seen = new Set<string>();
     for (const product of this.products()) {
@@ -442,8 +419,19 @@ export class SellComponent implements OnDestroy {
     return [...seen].sort((a, b) => a.localeCompare(b));
   }
 
-  protected setCategory(category: string): void {
-    this.selectedCategory = category;
+  protected categoryOptions(): DropdownOption[] {
+    return [
+      { value: 'All', label: 'All' },
+      ...this.categories().map((category) => ({ value: category, label: category })),
+    ];
+  }
+
+  protected methodOptions(): DropdownOption[] {
+    return this.methods.map((method) => ({ value: method, label: paymentMethodLabel(method) }));
+  }
+
+  protected onPaymentMethodChange(method: PaymentMethod): void {
+    this.selectMethod(method);
   }
 
   protected filteredProducts(): Product[] {

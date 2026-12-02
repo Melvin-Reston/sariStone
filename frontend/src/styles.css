@@ -1100,7 +1100,7 @@ body {
   }
 }
 
-/* ---------- Phones: floating espresso bottom navigation ---------- */
+/* ---------- Phones: flush espresso bottom navigation ---------- */
 
 @media (max-width: 899px) {
   /* The light top bar needs dark lines: invert the white-line mark. */
@@ -1116,19 +1116,25 @@ body {
   }
 
   .store-shell .bottomnav {
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    /* Flush to all three edges: no pill, no side margins, no gap
+       below. The safe-area inset stays as bottom padding so the bar
+       clears the home indicator on notched phones. */
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: #221a15;
     border: none;
-    border-radius: 999px;
-    box-shadow: 0 14px 30px rgba(60, 35, 20, 0.28);
-    overflow: hidden;
-    padding-bottom: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .store-shell .bottomnav a {
     color: #efe6dc;
+    /* Labels must never wrap or be squeezed out of the bar: five
+       short labels share the bar, and a wrapped label reads as broken. */
+    min-width: 0;
+    white-space: nowrap;
   }
 
   .store-shell .bottomnav a.active {
@@ -1136,7 +1142,171 @@ body {
   }
 
   .store-shell {
-    padding-bottom: 88px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Top-bar sign-out icon (store + helper layouts) ----------
+   One round exit-arrow icon in the top bar, far right on phones and
+   beside the brand in the desktop sidebar, replacing the per-page
+   sign-out icons in the Dashboard/Sell/Products page heads. On the
+   light phone bar it keeps the white round .dash-bell look; in the
+   dark sidebar it is a quiet outline circle. */
+.store-shell .brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.store-shell .brand-row .brand {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.store-shell .topbar-signout {
+  width: 44px;
+  height: 44px;
+}
+
+/* The bell beside the sign-out icon shares its round size. In the
+   desktop sidebar the brand row is only 220px wide, so both icons
+   shrink a little there and the brand mark shrinks with them — the
+   brand name truncates rather than pushing an icon out of the row. */
+.store-shell .topbar-bell {
+  width: 44px;
+  height: 44px;
+}
+
+.store-shell .brand-row .dash-bell-dot {
+  top: 8px;
+  right: 9px;
+}
+
+/* Helper top bar: bell + sign-out travel as one pair, at the far right
+   on phones and below the nav links in the desktop sidebar. */
+.store-shell .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Helper top bar: the icon sits after the nav, at the far right on
+   phones and below the nav links in the desktop sidebar (the helper
+   brand row is too narrow to hold the wide stone mark plus the icon
+   without overlapping the brand text). */
+.store-shell .topbar-signout-end {
+  margin-left: auto;
+}
+
+@media (min-width: 900px) {
+  .store-shell .topbar-signout-end {
+    margin-left: 0;
+    margin-top: 8px;
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .store-shell .brand-row {
+    flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 900px) {
+  .store-shell .brand-row {
+    align-self: stretch;
+  }
+
+  .store-shell .topbar-signout {
+    background: transparent;
+    border-color: rgba(251, 247, 242, 0.35);
+    color: #f0e8de;
+    box-shadow: none;
+  }
+
+  .store-shell .topbar-signout:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Two icons share the brand row in the desktop sidebar: both shrink,
+     the brand mark shrinks with them, and the bell gets the same quiet
+     outline treatment as the sign-out icon. */
+  .store-shell .brand-row {
+    gap: 8px;
+  }
+
+  .store-shell .brand-row .dash-bell {
+    width: 32px;
+    height: 32px;
+  }
+
+  .store-shell .brand-row .topbar-bell {
+    background: transparent;
+    border-color: rgba(251, 247, 242, 0.35);
+    color: #f0e8de;
+    box-shadow: none;
+  }
+
+  .store-shell .brand-row .topbar-bell:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .store-shell .brand-row .dash-bell-dot {
+    top: 5px;
+    right: 6px;
+  }
+
+  .owner-shell .brand-row .brand-mark-box {
+    width: 34px;
+    height: 34px;
+  }
+
+  .owner-shell .brand-row .brand-mark-img {
+    height: 20px;
+  }
+
+  .owner-shell .brand-row .brand-text {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .owner-shell .brand-row .brand-name {
+    font-size: 19px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .owner-shell .brand-row .brand-sub {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+
+  /* The helper bell sits below the nav links in the dark sidebar, so it
+     gets the same quiet outline treatment as the sign-out icon. */
+  .store-shell .topbar-actions .topbar-bell {
+    background: transparent;
+    border-color: rgba(251, 247, 242, 0.35);
+    color: #f0e8de;
+    box-shadow: none;
+  }
+
+  .store-shell .topbar-actions .topbar-bell:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* The gold hairline now runs under the whole brand row, not just
+     under the brand link, so the icon sits above the same divider. */
+  .owner-shell .brand-row {
+    border-bottom: 1px solid rgba(201, 168, 106, 0.35);
+    margin-bottom: 14px;
+    padding-bottom: 16px;
+  }
+
+  .owner-shell .brand-row .brand {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 4px;
   }
 }
 
@@ -1733,19 +1903,6 @@ body {
   flex: none;
 }
 
-.dash-export {
-  border-radius: 999px;
-  background: #ffffff;
-  height: 44px;
-  padding: 0 18px;
-  font-size: 14.5px;
-}
-
-.dash-export svg {
-  width: 16px;
-  height: 16px;
-}
-
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2032,6 +2189,106 @@ body {
 .dash-two .card {
   border-radius: 18px;
   padding: 22px 24px;
+}
+
+/* The More section is one collapsed block: a header row that expands
+   to reveal the quick links and the Recent sales list. Collapsed by
+   default so the Dashboard stays short. */
+.dash-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-more-toggle .dash-more-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dash-more-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.dash-more-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.dash-more-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.dash-more-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+/* The Summary section follows the same collapsed pattern as More: one
+   header row that expands to reveal the four stat cards, unchanged. */
+.dash-summary-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-summary-toggle .dash-summary-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dash-summary-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.dash-summary-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.dash-summary-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.dash-summary-body {
+  margin-top: 14px;
+}
+
+.dash-more-sales {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
 }
 
 .dash-sale-row {
@@ -2636,34 +2893,6 @@ body {
   text-decoration: underline;
 }
 
-.sell-page .sell-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sell-page .sell-cat {
-  border: 1px solid var(--border);
-  background: #ffffff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 9px 17px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.sell-page .sell-cat:hover {
-  border-color: var(--ink);
-}
-
-.sell-page .sell-cat.active {
-  background: #221a15;
-  border-color: #221a15;
-  color: #fbf7f2;
-}
-
 .sell-page .sell-layout {
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 18px;
@@ -2986,35 +3215,55 @@ body {
   color: #fbf7f2;
 }
 
-/* Store profile tabs: the same pill-tab look as the Products page, so
-   each settings section gets its own tab instead of one long page. */
-.profile-tabs {
+
+/* Store profile sections: breadcrumb navigation, not pill buttons.
+   Segments are plain text; the active segment is bold Clay and not a
+   link; the "›" separator comes from CSS so it is never a tab stop. */
+.profile-crumbs ol {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 14.5px;
+}
+
+.profile-crumbs li {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.profile-tab {
-  border: 1px solid var(--border);
-  background: #ffffff;
-  color: var(--ink);
+.profile-crumbs li + li::before {
+  content: '›';
+  color: var(--muted);
+}
+
+.profile-crumbs button {
+  background: none;
+  border: 0;
+  padding: 4px 0;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 999px;
+  color: var(--ink);
   cursor: pointer;
-  white-space: nowrap;
 }
 
-.profile-tab:hover {
-  border-color: var(--ink);
+.profile-crumbs button:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
-.profile-tab.active {
-  background: #221a15;
-  border-color: #221a15;
-  color: #fbf7f2;
+.profile-crumbs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.profile-crumbs [aria-current='page'] {
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .prod-page .field-btns {
@@ -3138,6 +3387,17 @@ body {
 }
 
 .prod-page .prod-table-wrap {
+  /* min-width: 0 is the fix for the phone overflow: the table wrap is a
+     grid item of .dash, and a grid item's automatic minimum is its
+     content size, so the wide table stretched the whole page to ~703px
+     and the fixed bottom nav looked cut off once the page was scrolled
+     sideways. With min-width: 0 the table scrolls inside its own wrap.
+     position + z-index make the wrap a stacking context, which keeps
+     the table's scrollable overflow from widening the layout viewport
+     on phones (verified: 703px fell back to 360px, wrap still scrolls). */
+  min-width: 0;
+  position: relative;
+  z-index: 0;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -3265,3 +3525,90 @@ body {
     min-width: 0;
   }
 }
+
+/* Phones only: the section tabs become one dropdown, and the filter
+   row stacks so search and category each take the full width and the
+   search placeholder is never truncated. Desktop keeps the pill tabs
+   and the wrapping filter row. This block sits after the base
+   .prod-filters rules so its align-items wins at equal specificity. */
+.prod-page .prod-section-select {
+  display: none;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 720px) {
+  .prod-page .prod-tabs {
+    display: none;
+  }
+
+  .prod-page .prod-section-select {
+    display: block;
+  }
+
+  .prod-page .prod-section-select app-dropdown {
+    display: block;
+    width: 100%;
+  }
+
+  .prod-page .prod-section-select .dd {
+    width: 100%;
+  }
+
+  .prod-page .prod-filters {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  /* The dash-top phone rule gives .dash-search flex: 1 1 200px; in a
+     column container that basis is a height, which stretched the
+     search box to 200px tall. Neutralise it here so the box keeps its
+     48px pill height. */
+  .prod-page .prod-filters .prod-filter-search {
+    flex: none;
+    width: 100%;
+  }
+
+  /* app-dropdown hosts are inline by default, which shrink-wraps the
+     panel anchor; make the host a full-width block so the pill button
+     fills the row like the search box does. */
+  .prod-page .prod-filters app-dropdown {
+    display: block;
+    width: 100%;
+  }
+
+  .prod-page .prod-filters .dd {
+    width: 100%;
+  }
+
+  /* A <button> does not fill its block container from display:flex
+     alone, so the dropdown button stays pill-width unless it is made
+     a flex item that grows. The component sets no flex/display rules
+     on these elements, so these declarations apply unopposed. */
+  .prod-page .prod-filters .dd,
+  .prod-page .prod-section-select .dd {
+    display: flex;
+  }
+
+  .prod-page .prod-filters .dd .dd-btn,
+  .prod-page .prod-section-select .dd .dd-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* The "pill" variant class collides with the global .pill rule,
+     which puts padding and a border on the dropdown anchor wrapper
+     and insets the button by 11px a side. Neutralise it here so the
+     button is truly full width on phones. Desktop keeps its
+     long-standing look. */
+  .prod-page .prod-filters .dd.pill,
+  .prod-page .prod-section-select .dd.pill {
+    padding: 0;
+    border: 0;
+  }
+
+  .prod-page .prod-showing {
+    margin-left: 0;
+  }
+}
+

@@ -175,13 +175,24 @@ export interface DropdownOption {
       }
       .dd.pill .dd-panel,
       .dd.compact .dd-panel {
-        left: auto;
+        /* Anchored to the control's left edge by default; the
+           align-right rule below (higher specificity, so it wins)
+           anchors to the right edge when the panel would run off the
+           viewport. Previously this was left/right: auto, which beat
+           .align-right on specificity and let the panel overflow the
+           right edge of phone screens. */
+        left: 0;
         right: auto;
         min-width: 220px;
         width: max-content;
         max-width: min(340px, calc(100vw - 32px));
       }
       .dd-panel.align-right {
+        left: auto;
+        right: 0;
+      }
+      .dd.pill .dd-panel.align-right,
+      .dd.compact .dd-panel.align-right {
         left: auto;
         right: 0;
       }

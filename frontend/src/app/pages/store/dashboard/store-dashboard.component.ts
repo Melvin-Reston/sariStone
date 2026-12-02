@@ -2,13 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DailySale } from '../../../core/models';
-import { downloadBlob, errorMessage, formatDate, formatDateTime, invoiceStatusLabel, invoiceStatusTone, paymentMethodLabel, peso, saleStatusLabel, saleStatusTone, subscriptionStatusLabel, subscriptionStatusTone, todayIso } from '../../../core/helpers';
+import { errorMessage, formatDate, formatDateTime, invoiceStatusLabel, invoiceStatusTone, paymentMethodLabel, peso, saleStatusLabel, saleStatusTone, subscriptionStatusLabel, subscriptionStatusTone, todayIso } from '../../../core/helpers';
 import { StoreApiService, StoreDashboard } from '../../../core/store-api.service';
 import { StoreAuthService } from '../../../core/store-auth.service';
+import { DropdownComponent, DropdownOption } from '../../../shared/dropdown.component';
 
 @Component({
   selector: 'app-store-dashboard',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, DropdownComponent],
   template: `
     <div class="dash">
       <div class="dash-top">
@@ -28,19 +29,6 @@ import { StoreAuthService } from '../../../core/store-auth.service';
             <label class="sr-only" for="dash-search">Search products, suki, sales</label>
             <input id="dash-search" type="search" name="search" [(ngModel)]="search" placeholder="Search products, suki, sales…" />
           </form>
-          <button class="dash-bell" type="button" (click)="goToAnnouncements()" aria-label="View announcements">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-            @if ((dashboard()?.announcements.length ?? 0) > 0) {
-              <span class="dash-bell-dot" aria-hidden="true"></span>
-            }
-          </button>
-          <button class="btn dash-export" type="button" (click)="exportToday()" [disabled]="exporting()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
-            Export today
-          </button>
-          <button class="dash-bell" type="button" (click)="signOut()" aria-label="Sign out" title="Sign out">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-          </button>
         </div>
       </div>
 
@@ -51,8 +39,18 @@ import { StoreAuthService } from '../../../core/store-auth.service';
       @if (loading()) {
         <p>Loading…</p>
       } @else if (dashboard(); as data) {
-        <!-- Stat cards -->
-        <div class="dash-stats">
+        <!-- Summary: the four stat cards in one collapsed block, same
+             pattern as the More section below. Collapsed by default so
+             the Dashboard stays short; the cards themselves are
+             unchanged. -->
+        <section aria-label="Summary">
+          <button class="dash-summary-toggle" type="button" [attr.aria-expanded]="summaryOpen()" (click)="summaryOpen.set(!summaryOpen())">
+            <span class="dash-summary-title">Summary</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          @if (summaryOpen()) {
+            <div class="dash-summary-body">
+              <div class="dash-stats">
           <section class="dash-stat dash-stat-dark" aria-label="Sales today">
             <p class="dash-stat-label">Sales today</p>
             <div class="dash-stat-value">{{ pesoWhole(data.today_sales_total) }}</div>
@@ -63,17 +61,6 @@ import { StoreAuthService } from '../../../core/store-auth.service';
                 <span>No sales yesterday ·</span>
               }
               {{ data.today_sales_count }} sale{{ data.today_sales_count === 1 ? '' : 's' }}
-            </p>
-          </section>
-          <section class="dash-stat" aria-label="Sales last 7 days">
-            <p class="dash-stat-label">Last week</p>
-            <div class="dash-stat-value">{{ pesoWhole(weekTotal(data)) }}</div>
-            <p class="dash-stat-sub">
-              @if (weekChange(data)) {
-                <span class="{{ weekChange(data)?.up ? 'dash-up' : 'dash-down' }}">{{ weekChange(data)?.up ? '▲' : '▼' }} {{ weekChange(data)?.percent }}%</span> vs the week before
-              } @else {
-                <span>No sales the week before</span>
-              }
             </p>
           </section>
           <section class="dash-stat" aria-label="Utang to collect">
@@ -97,11 +84,18 @@ import { StoreAuthService } from '../../../core/store-auth.service';
                 Restock before the weekend rush
               }
             </p>
-          </section>
-        </div>
+              </section>
+            </div>
+          </div>
+          }
+        </section>
 
-        <!-- Chart beside Running low -->
+        <!-- Chart beside Running low. Hidden for now: Melvin will move
+             the "Sales last week" chart somewhere else later. The whole
+             card, its helpers, and its data loading stay in place — set
+             showLastWeekChart to true to bring it back with one change. -->
         <div class="dash-main">
+          @if (showLastWeekChart()) {
           <section class="card dash-chart-card" aria-label="Sales last week">
             <div class="row-between">
               <h2>Sales last week</h2>
@@ -137,6 +131,7 @@ import { StoreAuthService } from '../../../core/store-auth.service';
               </div>
             }
           </section>
+          }
 
           <section class="card dash-low-card" aria-label="Running low">
             <div class="row-between">
@@ -165,35 +160,7 @@ import { StoreAuthService } from '../../../core/store-auth.service';
           </section>
         </div>
 
-        <!-- Recent sales beside Best sellers -->
-        <div class="dash-two">
-          <section class="card" aria-label="Recent sales">
-            <div class="row-between">
-              <h2>Recent sales</h2>
-              <a class="dash-link" routerLink="/store/reports">View reports →</a>
-            </div>
-            @if (data.recent_sales.length === 0) {
-              <p class="muted">No sales yet.</p>
-            } @else {
-              <div class="list">
-                @for (sale of data.recent_sales; track sale.id) {
-                  <div class="list-item dash-sale-row">
-                    <span class="title amount">{{ pesoFn(sale.total) }} · {{ paymentMethodLabelFn(sale.payment_method) }}</span>
-                    <span>
-                      <span class="pill {{ saleStatusToneFn(sale.status) }}">{{ saleStatusLabelFn(sale.status) }}</span>
-                    </span>
-                    <span class="muted">{{ formatDateTimeFn(sale.sold_at) }}</span>
-                  </div>
-                }
-              </div>
-            }
-            @if (data.product_count === 0) {
-              <p class="muted">No products yet.</p>
-              <a class="btn btn-primary btn-block" routerLink="/store/products">Add a product</a>
-            }
-          </section>
-
-          <section class="card" aria-label="Best sellers">
+        <section class="card" aria-label="Best sellers">
             <h2>Best sellers (last 30 days)</h2>
             @if (data.best_sellers.length === 0) {
               <p class="muted">No sales yet.</p>
@@ -208,7 +175,6 @@ import { StoreAuthService } from '../../../core/store-auth.service';
               </div>
             }
           </section>
-        </div>
 
         <div class="stack">
           <!-- Subscription card: every plan/invoice detail kept, as before -->
@@ -302,16 +268,39 @@ import { StoreAuthService } from '../../../core/store-auth.service';
             </div>
           </section>
 
-          <!-- Quick links: Suppliers, Expenses, Reports and Payments are
-               not on the sidebar, so they stay one tap away here. -->
+          <!-- More: one collapsed block holding the quick links and the
+               Recent sales list, which used to be a standalone card. -->
           <section class="card" aria-label="More">
-            <h2>More</h2>
-            <div class="row">
-              <a class="btn" routerLink="/store/suppliers">Suppliers</a>
-              <a class="btn" routerLink="/store/expenses">Expenses</a>
-              <a class="btn" routerLink="/store/reports">Reports</a>
-              <a class="btn" routerLink="/store/payments">Payments</a>
-            </div>
+            <button class="dash-more-toggle" type="button" [attr.aria-expanded]="moreOpen()" (click)="moreOpen.set(!moreOpen())">
+              <span class="dash-more-title">More</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            @if (moreOpen()) {
+              <div class="dash-more-body">
+                <app-dropdown name="go-to" inputId="go-to" variant="pill" ariaLabel="Go to" placeholder="Go to…" [options]="goToOptions" [(ngModel)]="goTo" (ngModelChange)="goToNavigate($event)"></app-dropdown>
+                <div class="dash-more-sales">
+                  <div class="row-between">
+                    <h2>Recent sales</h2>
+                    <a class="dash-link" routerLink="/store/reports">View reports →</a>
+                  </div>
+                  @if (data.recent_sales.length === 0) {
+                    <p class="muted">No sales yet.</p>
+                  } @else {
+                    <div class="list">
+                      @for (sale of data.recent_sales; track sale.id) {
+                        <div class="list-item dash-sale-row">
+                          <span class="title amount">{{ pesoFn(sale.total) }} · {{ paymentMethodLabelFn(sale.payment_method) }}</span>
+                          <span>
+                            <span class="pill {{ saleStatusToneFn(sale.status) }}">{{ saleStatusLabelFn(sale.status) }}</span>
+                          </span>
+                          <span class="muted">{{ formatDateTimeFn(sale.sold_at) }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
           </section>
 
           <!-- Announcements -->
@@ -346,10 +335,28 @@ export class StoreDashboardComponent {
   protected readonly dashboard = signal<StoreDashboard | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
-  protected readonly exporting = signal(false);
   protected readonly monthDays = signal<DailySale[] | null>(null);
   protected readonly chartRange = signal<'day' | 'week' | 'month'>('week');
+  protected readonly moreOpen = signal(false);
+  protected readonly summaryOpen = signal(false);
+  // "Sales last week" chart: hidden for now — Melvin will move it
+  // somewhere else later. Set to true to bring the card back.
+  protected readonly showLastWeekChart = signal(false);
   protected search = '';
+
+  protected goTo: string | null = null;
+  protected readonly goToOptions: DropdownOption[] = [
+    { value: '/store/suppliers', label: 'Suppliers' },
+    { value: '/store/expenses', label: 'Expenses' },
+    { value: '/store/reports', label: 'Reports' },
+    { value: '/store/payments', label: 'Payments' },
+  ];
+
+  protected goToNavigate(route: string | null): void {
+    if (!route) return;
+    this.goTo = null;
+    void this.router.navigate([route]);
+  }
 
   constructor() {
     this.api.getDashboard().subscribe({
@@ -376,25 +383,6 @@ export class StoreDashboardComponent {
     const query = this.search.trim();
     if (!query) return;
     void this.router.navigate(['/store/products'], { queryParams: { search: query } });
-  }
-
-  protected goToAnnouncements(): void {
-    document.getElementById('announcements')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  protected exportToday(): void {
-    const today = todayIso();
-    this.exporting.set(true);
-    this.api.downloadReportCsv('sales', { from: today, to: today }).subscribe({
-      next: (blob) => {
-        this.exporting.set(false);
-        downloadBlob(blob, `sales_${today}.csv`);
-      },
-      error: (error) => {
-        this.exporting.set(false);
-        this.error.set(errorMessage(error));
-      },
-    });
   }
 
   // "Magandang umaga" in the owner's own language, in the browser's
@@ -436,17 +424,6 @@ export class StoreDashboardComponent {
     if (yesterday <= 0) return null;
     const change = (Number(data.today_sales_total) - yesterday) / yesterday;
     return { up: change >= 0, percent: Math.round(Math.abs(change) * 100) };
-  }
-
-  protected weekChange(data: StoreDashboard): { up: boolean; percent: number } | null {
-    const prior = Number(data.prior_7_days_total ?? 0);
-    if (prior <= 0) return null;
-    const change = (this.weekTotal(data) - prior) / prior;
-    return { up: change >= 0, percent: Math.round(Math.abs(change) * 100) };
-  }
-
-  protected weekTotal(data: StoreDashboard): number {
-    return (data.daily_sales ?? []).reduce((sum, day) => sum + Number(day.total), 0);
   }
 
   protected chartTotal(days: DailySale[]): number {
